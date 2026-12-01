@@ -28,6 +28,8 @@ jobs:
         run: unzip -q TaxiSpot_AI_MVP.zip
       - name: Apply Premium 1.1 patch
         run: python3 premium/app_patch.py
+      - name: Add market adapter tests
+        run: cp premium/test_market.py taxispot_ai/backend/tests/test_market.py
       - name: Test backend
         working-directory: taxispot_ai/backend
         run: |
