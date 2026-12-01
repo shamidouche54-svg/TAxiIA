@@ -1,32 +1,29 @@
-# TaxiSpot AI Premium v1.1
+# TaxiSpot AI V1.2 — Radar intelligent
 
-La branche `main` conserve le ZIP original. Le workflow GitHub Actions extrait le projet puis applique `premium/app_patch.py` **avant** de compiler.
+## Nouvelles données intégrées
 
-## Nouveautés
-- Thème sombre émeraude, cartes de stations plus lisibles, boutons de navigation.
-- Rayons 5, 10, 20, 30 km et élargissement automatique.
-- Suppression du bandeau DEBUG.
-- Résultats classés et recettes **explicitement hypothétiques**, non issues d'une prévision temps réel.
+- **Open-Meteo** : température, précipitations et probabilité maximale de pluie sur les trois prochaines heures. Rafraîchissement du cache serveur toutes les 10 minutes.
+- **OpenStreetMap / Overpass** : gares, hôtels et théâtres proches, rafraîchis au maximum une fois par heure par zone. Une **zone stratégique n'est pas une station taxi autorisée**, et le nombre de visiteurs n'est pas connu.
+- **Indicateurs de qualité** pour chaque source : `available`, `stale`, `unavailable`. Les indisponibilités n'empêchent pas la recherche des stations officielles.
+- Route API `GET /insights?lat=48.85&lon=2.35`. Les résultats peuvent varier selon les services externes.
 
-## Compilation
-Ouvrir **Actions → Build TaxiSpot Android Premium**. Le résultat est dans l'artifact **TaxiSpot-Android-Premium**, fichier `app-debug.apk` (signature de test, non destiné à une publication Play Store).
+## Android
 
-## Serveur Render déjà existant
-L'APK vise `https://taxiia.onrender.com`. Le serveur doit aussi accepter `radius` jusqu'à 30 km. L'ancien backend accepte seulement 5 km.
+Nouvelle section **Radar intelligent** avec la météo et la liste des pôles stratégiques avec bouton d'itinéraire, en plus des stations officielles. Recherche 5/10/20/30 km et élargissement automatique de la V1.1 conservés.
 
-Sur Render, dans **Settings → Build Command**, pour le service Python existant :
+Le workflow GitHub Actions applique `premium/app_patch.py` à l'archive de référence, puis compile l'APK connecté à `https://taxiia.onrender.com`. Le nouveau patch installe automatiquement `signals.py` dans le dossier du serveur.
+
+## Render
+
+Si Render utilise toujours la commande de la V1.1 :
+
 ```bash
 python -m zipfile -e TaxiSpot_AI_MVP.zip . && python premium/app_patch.py && python -m pip install -r taxispot_ai/backend/requirements.txt
 ```
-**Start Command** :
-```bash
-cd taxispot_ai/backend && python -m uvicorn main:app --host 0.0.0.0 --port $PORT
-```
-Puis **Manual Deploy → Deploy latest commit**. Le script de patch ne remplace jamais les données officielles ; les stations restent exclusivement issues du jeu de données de la Ville de Paris.
 
-## Limites
-- Couverture : stations *recensées par la Ville de Paris*, pas toutes les stations d'Île-de-France.
-- Pas de demande en temps réel, ni nombre de taxis, ni trafic routier live.
-- Alertes locales lorsque l'application est au premier plan ; aucune garantie en arrière-plan.
-- Scores / CA / attentes : estimations illustratives.
-- Les stations ne sont pas un permis automatique de stationner ou de prendre en charge.
+il exécutera aussi les nouveaux changements. Le redéploiement doit être confirmé dans Render ; l'écriture GitHub seule ne prouve pas qu'il a réussi.
+
+## Limitations et licences
+
+**Aucune mesure temps réel** du nombre de taxis, des files d'attente, des arrivées de vols/trains, du trafic routier ou du nombre de clients. Les scores et CA restent hypothétiques. Les données Open-Meteo gratuites sont réservées à un usage non commercial selon leurs conditions actuelles ; prévoir un contrat adapté avant toute commercialisation. Les données OSM sont soumises à l'ODbL et aux règles de politesse de l'API Overpass, sans SLA. Le GPS et les alertes ne sont pas garantis en arrière-plan.
+
