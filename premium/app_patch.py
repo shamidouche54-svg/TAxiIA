@@ -236,3 +236,118 @@ if "le=5" not in b: raise RuntimeError("Backend incompatible")
 b=b.replace("le=5","le=30").replace("version='1.0.0'","version='1.1.0'")
 backend.write_text(b,encoding="utf-8")
 print("Premium overlay applied successfully")
+
+
+import shutil
+shutil.copyfile(Path(__file__).with_name('signals.py'), backend.parent / 'signals.py')
+b=backend.read_text(encoding="utf-8")
+b += """
+from signals import get_insights
+
+@app.get('/insights')
+async def insights_endpoint(
+    lat:float=Query(ge=48.2,le=49.5),
+    lon:float=Query(ge=1.5,le=3.7)
+):
+    return await get_insights(lat,lon)
+"""
+b=b.replace("version='1.1.0'","version='1.2.0'")
+backend.write_text(b,encoding='utf-8')
+
+s=dart.read_text(encoding='utf-8')
+def inject(marker,addition):
+    global s
+    if marker not in s: raise RuntimeError("Missing V1.2 anchor: "+marker)
+    s=s.replace(marker,addition+marker,1)
+
+inject(" List<dynamic> rows=[];", """
+ Map<String,dynamic>? intel; DateTime? lastIntel; bool intelBusy=false;
+""")
+inject(" Future<void> refresh() async {", """
+ Future<void> loadIntel(Position point) async {
+   if(intelBusy || !active) return;
+   if(lastIntel!=null && DateTime.now().difference(lastIntel!).inMinutes<5)return;
+   intelBusy=true;
+   try {
+     final uri=Uri.parse('$api/insights').replace(queryParameters:{
+       'lat':'${point.latitude}','lon':'${point.longitude}'
+     });
+     final response=await http.get(uri).timeout(const Duration(seconds:35));
+     if(response.statusCode==200 && mounted && active){
+       final data=Map<String,dynamic>.from(jsonDecode(response.body) as Map);
+       setState((){intel=data;lastIntel=DateTime.now();});
+     }
+   } catch(_){}
+   finally {intelBusy=false;}
+ }
+""")
+inject(" if(list.isNotEmpty){", """
+ loadIntel(p);
+""")
+inject("           const Text('AÉROPORTS · HORS CLASSEMENT',", """
+           if(intel!=null) ...[
+             Container(
+               padding:const EdgeInsets.all(14),
+               decoration:BoxDecoration(
+                 color:surface,borderRadius:BorderRadius.circular(20)),
+               child:Column(
+                 crossAxisAlignment:CrossAxisAlignment.start,children:[
+                   const Row(children:[
+                     Icon(Icons.radar,color:mint,size:19),
+                     SizedBox(width:8),
+                     Text('RADAR INTELLIGENT',
+                       style:TextStyle(color:mint,
+                         fontSize:12,fontWeight:FontWeight.w800)),
+                   ]),
+                   const SizedBox(height:8),
+                   if(intel!['weather']!=null) ...[
+                     Text('Météo : ${intel!['weather']['temperature_c']} °C',
+                       style:const TextStyle(fontWeight:FontWeight.bold)),
+                     Text('Précipitations ${intel!['weather']['precipitation_mm']} mm'
+                       ' · Pluie sous 3 h : ${intel!['weather']['rain_probability_next_3h_pct'] ?? 'N/D'} %',
+                       style:const TextStyle(color:soft,fontSize:12)),
+                   ] else const Text('Météo indisponible',
+                       style:TextStyle(color:soft,fontSize:12)),
+                   for(final item in (intel!['signals'] as List? ?? []))
+                     Padding(padding:const EdgeInsets.only(top:6),
+                       child:Text('• ${item['label']} — ${item['description']}',
+                         style:const TextStyle(color:soft,fontSize:11))),
+                   const SizedBox(height:8),
+                   const Text('Météo actualisée · aucune demande taxi mesurée',
+                     style:TextStyle(color:soft,fontSize:10)),
+                 ]),
+             ),
+             const SizedBox(height:14),
+             const Text('PÔLES STRATÉGIQUES',
+               style:TextStyle(fontSize:11,color:soft,letterSpacing:1)),
+             const SizedBox(height:7),
+             if((intel!['places'] as List? ?? []).isEmpty)
+               const Text('Aucun lieu disponible pour le moment',
+                 style:TextStyle(color:soft,fontSize:12)),
+             for(final place in (intel!['places'] as List? ?? []).take(8))
+               Container(
+                 margin:const EdgeInsets.only(bottom:7),
+                 decoration:BoxDecoration(
+                   color:surface,borderRadius:BorderRadius.circular(13)),
+                 child:ListTile(
+                   dense:true,
+                   leading:Icon(place['category']=='gare'?Icons.train_rounded:
+                     place['category']=='hotel'?Icons.hotel_rounded:
+                     Icons.theater_comedy_rounded,color:mint),
+                   title:Text('${place['name']}',maxLines:1,
+                     overflow:TextOverflow.ellipsis),
+                   subtitle:Text('${place['category']} · ${place['distance_km']} km'
+                     ' · stationnement non vérifié',
+                     style:const TextStyle(color:soft,fontSize:11)),
+                   trailing:const Icon(Icons.navigation_outlined,color:mint),
+                   onTap:()=>navigate(place),
+                 ),
+               ),
+             const Text('Lieux OpenStreetMap : pas de comptage de voyageurs ni '
+               'de station taxi officiellement vérifiée.',
+               style:TextStyle(color:soft,fontSize:10)),
+             const SizedBox(height:14),
+           ],
+""")
+dart.write_text(s,encoding='utf-8')
+print('Applied V1.2 live weather and geographic radar')
