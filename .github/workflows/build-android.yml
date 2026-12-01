@@ -1,6 +1,16 @@
-name: Build TaxiSpot Android
+name: Build TaxiSpot Android Premium
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'premium/**'
+      - '.github/workflows/build-android.yml'
+      - 'TaxiSpot_AI_MVP.zip'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,20 +23,29 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Extract project
+          cache: true
+      - name: Extract original application
         run: unzip -q TaxiSpot_AI_MVP.zip
+      - name: Apply Premium 1.1 patch
+        run: python3 premium/app_patch.py
+      - name: Test backend
+        working-directory: taxispot_ai/backend
+        run: |
+          python3 -m pip install -r requirements.txt
+          python3 -m pytest -q
       - name: Generate Android project
         working-directory: taxispot_ai/mobile
         run: python3 setup_android.py
-      - name: Build APK
+      - name: Flutter dependencies and static analysis
         working-directory: taxispot_ai/mobile
-        env:
-          API_URL: https://taxiia.onrender.com
         run: |
-          [[ "$API_URL" == https://* ]] || exit 1
           flutter pub get
-          flutter build apk --debug --dart-define="API_URL=$API_URL"
+          flutter analyze --no-fatal-infos
+      - name: Build Android APK
+        working-directory: taxispot_ai/mobile
+        run: flutter build apk --debug --dart-define=API_URL=https://taxiia.onrender.com
       - uses: actions/upload-artifact@v4
         with:
-          name: TaxiSpot-Android
+          name: TaxiSpot-Android-Premium
           path: taxispot_ai/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 30
