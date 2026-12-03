@@ -54,3 +54,26 @@ Un statut `needs_configuration`, `unavailable` ou `stale` ne devient jamais un c
 GitHub Actions lance les tests Python et l'analyse Flutter puis compile `app-debug.apk` dans **TaxiSpot-Android-Premium**. Les clés restent exclusivement sur Render.
 
 Sources de référence : https://doc.navitia.io/ ; https://prim.iledefrance-mobilites.fr ; https://docs.tomtom.com/traffic-api/ ; https://aviationstack.com/documentation .
+
+
+## V1.4 — Itinéraires réels et détection de bouchons
+
+Le service `GET /route-recommendations?lat=48.8566&lon=2.3522&radius=5` calcule, pour **au plus 10 stations sélectionnées**, les routes depuis la position GPS vers chaque station via **TomTom Routing Calculate Route**. Le calcul inclut :
+
+- `route_duration_min` : durée de conduite TomTom estimée avec circulation actuelle.
+- `free_flow_duration_min` : référence sans congestion renvoyée par TomTom.
+- `traffic_delay_min` : écart positif entre les deux.
+- `road_distance_km` : distance réellement calculée sur le réseau routier.
+- `traffic_level` : `light`, `moderate`, `heavy` (classification locale des ralentissements).
+- `routing_status` : `live`, `unavailable` ou `needs_configuration`.
+- `ranking_basis` : méthode de classement visible et vérifiable.
+
+La clé `TOMTOM_API_KEY` déjà renseignée dans Render est réutilisée. **La clé doit autoriser l'API TomTom Routing**, distincte de l'API Traffic Flow. En cas d'erreur 403, de quota atteint ou de timeout, le système conserve le classement hypothétique avec un statut explicite ; aucun faux temps de trajet live n'est inventé.
+
+Le serveur met en cache les itinéraires pendant environ 150 secondes, limite la sélection à 10 stations maximum et exécute au plus 4 requêtes simultanées pour limiter coûts et délais. Il calcule la recette horaire illustrative en remplaçant seulement le temps de trajet à vide par la durée TomTom réelle ; **attente, recette de la course, demande et chances d'obtenir un client restent des hypothèses non apprises**.
+
+L'application Android ajoute la durée réelle du trajet, la distance routière et les minutes de congestion à la fiche de station. Les alertes ne sont envoyées que lorsque le nouveau meilleur choix dispose d'un itinéraire TomTom disponible, améliore le CA horaire *simulé* de 20 % et d'au moins 8 €/h, et si 15 minutes se sont écoulées depuis la dernière alerte. Elles fonctionnent uniquement pendant que l'application et le service sont actifs au premier plan.
+
+Sur Render, la **commande de build existante** reste valable : `premium/app_patch.py` applique maintenant automatiquement aussi le patch V1.4. Redéployer la dernière révision GitHub. Vérifier `/route-recommendations` et les statuts de routage dans la réponse.
+
+Documentation TomTom : https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route . Les appels Routing sont soumis aux quotas et à la tarification du compte TomTom.
