@@ -45,9 +45,9 @@ if old not in s:raise RuntimeError('V1.4: missing alert anchor')
 s=s.replace(old,new,1)
 s=s.replace("'Nouvelle piste estimée', '${top['name']} : ${top['ca_hour']} €/h hypothétiques. À vérifier à l’arrêt.'",
     "'Nouvelle opportunité de trajet', '${top['name']} : trajet TomTom ${top['route_duration_min']} min, potentiel estimé ${top['ca_hour']} €/h. Vérifier à l’arrêt.'",1)
-if "           Text('Potentiel simulé : ${item['ca_hour']} €/h'," not in s:
+if "         Text('Potentiel simulé : ${item['ca_hour']} €/h'," not in s:
     raise RuntimeError('V1.4: missing UI ranking anchor')
-s=s.replace("           Text('Potentiel simulé : ${item['ca_hour']} €/h',", """
+s=s.replace("         Text('Potentiel simulé : ${item['ca_hour']} €/h',", """
          if(item['routing_status']=='live') ...[
            const SizedBox(height:8),
            Row(children:[
@@ -68,7 +68,7 @@ s=s.replace("           Text('Potentiel simulé : ${item['ca_hour']} €/h',", "
            const Padding(padding:EdgeInsets.only(top:6),
              child:Text('Itinéraire TomTom indisponible : classement indicatif',
                style:TextStyle(color:Colors.orangeAccent,fontSize:11))),
-           Text('Potentiel simulé : ${item['ca_hour']} €/h',""",1)
+         Text('Potentiel simulé : ${item['ca_hour']} €/h',""",1)
 s=s.replace("Aucune file ni circulation en direct. ",
    "Trafic TomTom selon disponibilité; aucune file mesurée. ",1)
 mobile.write_text(s,encoding='utf-8')
