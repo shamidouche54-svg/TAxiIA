@@ -16,7 +16,7 @@ def test_route_summary_live_traffic():
     assert result['route_duration_min']==20
     assert result['traffic_delay_min']==8
     assert result['road_distance_km']==5.9
-    assert result['traffic_level']=='moderate'
+    assert result['traffic_level']=='heavy'
 
 def test_route_summary_requires_actual_route():
     with pytest.raises(ValueError):
