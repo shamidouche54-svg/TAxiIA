@@ -355,3 +355,6 @@ print('Applied V1.2 live weather and geographic radar')
 # Automatically apply V1.3 when Render runs the existing build command.
 import runpy as _runpy
 _runpy.run_path(str(Path(__file__).with_name('market_patch.py')))
+
+# Apply route ranking V1.4 after the market V1.3 patch.
+_runpy.run_path(str(Path(__file__).with_name('routing_patch.py')))
