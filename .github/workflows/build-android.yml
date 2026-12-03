@@ -32,6 +32,8 @@ jobs:
         run: cp premium/test_market.py taxispot_ai/backend/tests/test_market.py
       - name: Add route integration tests
         run: cp premium/test_routing.py taxispot_ai/backend/tests/test_routing.py
+      - name: Add SNCF and RER tests
+        run: cp premium/test_rail.py taxispot_ai/backend/tests/test_rail.py
       - name: Test backend
         working-directory: taxispot_ai/backend
         run: |
