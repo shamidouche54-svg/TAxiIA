@@ -301,7 +301,7 @@ s=s[:start]+r'''
                    selection==null?'Où se positionner ?':
                      '${selection['name']}',
                    maxLines:1,overflow:TextOverflow.ellipsis,
-                   style:TextStyle(fontSize:19,fontWeight:FontWeight.w850,
+                   style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,
                      color:foreground))),
                  ux.TaxiStatus(status:stationStatus,light:lightUi),
                ]),
