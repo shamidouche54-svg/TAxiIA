@@ -36,7 +36,7 @@ async def discover_sncf(lat,lon):
     async def fetch():
         url=f"https://api.sncf.com/v1/coverage/sncf/coords/{lon:.5f};{lat:.5f}/places_nearby"
         async with httpx.AsyncClient(timeout=15) as client:
-            response=await client.get(url,headers={"Authorization":_key()},
+            response=await client.get(url,auth=httpx.BasicAuth(_key(), ""),
                 params={"type[]":"stop_area","distance":6000,"count":20})
             response.raise_for_status()
             raw=response.json().get("places_nearby",[])
@@ -74,16 +74,35 @@ async def sncf_arrivals(lat,lon):
         discovery=await discover_sncf(lat,lon)
         selected=discovery.get("data") or []
     if not selected:
-        return {"source":"SNCF Navitia",
-            "status":"unavailable" if discovery and discovery["status"]=="unavailable" else "no_stations",
-            "stations":[],"note":"Aucune gare SNCF compatible détectée"}
+        # Diagnose credentials separately from geographic results without exposing tokens.
+        problem = "no_stations"
+        detail = "Aucune gare SNCF compatible détectée dans le secteur"
+        if discovery and discovery["status"] == "unavailable":
+            problem = "unavailable"
+            detail = "Recherche SNCF indisponible (réseau ou serveur distant)"
+            try:
+                async with httpx.AsyncClient(timeout=10) as client:
+                    r = await client.get("https://api.sncf.com/v1/coverage/sncf",
+                        auth=httpx.BasicAuth(_key(), ""))
+                    if r.status_code == 401 or r.status_code == 403:
+                        problem = "auth_error"
+                        detail = "Clé SNCF refusée, vérifier le token et ses droits"
+                    elif r.status_code == 429:
+                        problem = "rate_limited"
+                        detail = "Quota SNCF dépassé, réessayer ultérieurement"
+                    elif r.is_success:
+                        detail = "Clé SNCF acceptée, mais recherche géographique indisponible"
+            except httpx.HTTPError:
+                pass
+        return {"source":"SNCF Navitia", "status":problem,
+            "stations":[], "note":detail}
     async def fetch():
         async with httpx.AsyncClient(timeout=13) as client:
             async def station_result(st):
                 url=("https://api.sncf.com/v1/coverage/sncf/stop_areas/"
                      +quote(str(st["id"]),safe="")+"/arrivals")
                 try:
-                    r=await client.get(url,headers={"Authorization":_key()},
+                    r=await client.get(url,auth=httpx.BasicAuth(_key(), ""),
                         params={"count":35,"duration":3600})
                     r.raise_for_status()
                     payload=r.json()
@@ -111,7 +130,10 @@ async def sncf_arrivals(lat,lon):
             return await asyncio.gather(*(station_result(st) for st in selected))
     result=await cache("SNCF upcoming arrivals",120,(lat,lon),fetch,True)
     arr=result.get("data") or []
-    return {"source":"SNCF Navitia","status":result["status"],
+    status = result["status"]
+    if arr and all(s.get("status") == "unavailable" for s in arr):
+        status = "unavailable"
+    return {"source":"SNCF Navitia","status":status,
         "stations":arr,"as_of":result["at"],
         "note":"Arrivées ferroviaires, pas nombre de voyageurs ni demande de taxis"}
 
