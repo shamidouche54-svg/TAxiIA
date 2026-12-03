@@ -61,7 +61,7 @@ async def sncf(lat,lon):
         async with httpx.AsyncClient(timeout=12) as c:
             async def one(s):
                 url='https://api.sncf.com/v1/coverage/sncf/stop_areas/'+quote(str(s['id']),safe='')+'/arrivals'
-                r=await c.get(url,headers={'Authorization':os.environ['SNCF_API_KEY']},params={'count':25})
+                r=await c.get(url,auth=httpx.BasicAuth(os.environ['SNCF_API_KEY'], ''),params={'count':25})
                 r.raise_for_status()
                 result=[]
                 for x in r.json().get('arrivals',[]):
