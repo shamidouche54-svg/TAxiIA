@@ -52,7 +52,7 @@ inject(" Future<void> refresh() async {",'''
 ''')
 inject(" loadRail(p);",''' loadEvents(p);
 ''')
-inject("           const Text('AÉROPORTS · HORS CLASSEMENT', '''
+inject("           const Text('AÉROPORTS · HORS CLASSEMENT',", '''
            if(eventData!=null) ...[
              Container(
                padding:const EdgeInsets.all(14),
