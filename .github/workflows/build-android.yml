@@ -34,6 +34,8 @@ jobs:
         run: cp premium/test_routing.py taxispot_ai/backend/tests/test_routing.py
       - name: Add SNCF and RER tests
         run: cp premium/test_rail.py taxispot_ai/backend/tests/test_rail.py
+      - name: Add SNCF authentication regression tests
+        run: cp premium/test_rail_auth.py taxispot_ai/backend/tests/test_rail_auth.py
       - name: Test backend
         working-directory: taxispot_ai/backend
         run: |
