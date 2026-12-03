@@ -358,3 +358,6 @@ _runpy.run_path(str(Path(__file__).with_name('market_patch.py')))
 
 # Apply route ranking V1.4 after the market V1.3 patch.
 _runpy.run_path(str(Path(__file__).with_name('routing_patch.py')))
+
+# V1.5 SNCF/RER rail pulse.
+_runpy.run_path(str(Path(__file__).with_name('rail_patch.py')))

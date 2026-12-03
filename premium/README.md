@@ -77,3 +77,32 @@ L'application Android ajoute la durée réelle du trajet, la distance routière 
 Sur Render, la **commande de build existante** reste valable : `premium/app_patch.py` applique maintenant automatiquement aussi le patch V1.4. Redéployer la dernière révision GitHub. Vérifier `/route-recommendations` et les statuts de routage dans la réponse.
 
 Documentation TomTom : https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route . Les appels Routing sont soumis aux quotas et à la tarification du compte TomTom.
+
+
+## V1.5 — Radar SNCF / RER et détection de grappes d'arrivées
+
+Nouvelle API `GET /rail-pulse?lat=48.8566&lon=2.3522` et nouvel écran **Radar SNCF / RER** dans Android : prochaines arrivées, minutes restantes, ligne, fraîcheur et regroupement des trains attendus dans les 25 minutes. Les périodes d'arrivée sont des **signaux de fréquentation potentielle**, jamais un comptage de voyageurs ni un chiffre d'affaires garanti.
+
+### SNCF / Navitia — découverte automatique des gares
+
+Ajouter `SNCF_API_KEY` dans **Render → Environment**, avec un jeton obtenu via l'[API SNCF](https://numerique.sncf.com/startup/api/). Si `SNCF_STOP_AREAS` n'est pas renseigné, TaxiSpot utilise l'API SNCF Navitia `/coverage/sncf/coords/{lon};{lat}/places_nearby` pour identifier les gares proches, puis consulte leurs `/arrivals`. Si l'API SNCF ne couvre pas une gare RER, aucune donnée fictive ne la remplace. Au besoin, des gares cibles peuvent être définies par `SNCF_STOP_AREAS` avec des IDs réellement retournés par l'API.
+
+### RER / IDFM PRIM
+
+Ajouter sur Render `PRIM_API_KEY` et une variable `PRIM_STOP_REFS`, sous forme de JSON contenant les MonitoringRef **officiels** des arrêts à suivre. Exemple de format uniquement (identifiants à remplacer par des valeurs réelles) :
+
+```json
+[{"name":"Ma gare RER","ref":"STIF:StopPoint:Q:IDENTIFIANT_REEL:","lat":48.85,"lon":2.35}]
+```
+
+La plateforme IDFM explique comment obtenir ces identifiants dans le [référentiel officiel des arrêts](https://prim.iledefrance-mobilites.fr/aide-et-contact/documentation/prise-en-main-des-api/prise-en-main-des-api-prochains-passages/identification-des-objets). Les prochains passages PRIM ne sont pas un comptage des sorties de voyageurs. L'accès temps réel ne couvre pas forcément tous les arrêts.
+
+### Fonctionnement
+
+- Interrogation des flux SNCF et PRIM en parallèle ; cache 2 minutes des arrivées et 30 minutes pour les identifiants de gares découverts.
+- Horaires normalisés en Europe/Paris, regroupement des événements à venir dans une fenêtre de 45 minutes.
+- Affichage de `needs_configuration`, `no_stations`, `unavailable` ou `stale` lorsque les informations manquent.
+- Pas de surpondération automatique des stations de taxi par le nombre de trains ; cela demandera des données d'occupation et de conversion en courses.
+- Interface Android actualisée pendant le service, sans notifications garanties en arrière-plan.
+
+**La commande Render existante reste inchangée** : `premium/app_patch.py` applique maintenant automatiquement aussi le patch V1.5. Redéployer la dernière révision GitHub. Les clés restent dans Render, jamais dans l'APK ni dans le dépôt public.
