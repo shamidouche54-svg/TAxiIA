@@ -106,3 +106,14 @@ La plateforme IDFM explique comment obtenir ces identifiants dans le [référent
 - Interface Android actualisée pendant le service, sans notifications garanties en arrière-plan.
 
 **La commande Render existante reste inchangée** : `premium/app_patch.py` applique maintenant automatiquement aussi le patch V1.5. Redéployer la dernière révision GitHub. Les clés restent dans Render, jamais dans l'APK ni dans le dépôt public.
+
+## V1.6 — Événements parisiens et sorties possibles
+
+**Source publique sans clé API** : [Ville de Paris — Que Faire à Paris](https://opendata.paris.fr/explore/dataset/que-faire-a-paris-/information/), licence ODbL. La route `GET /paris-events?lat=48.8566&lon=2.3522` récupère les événements annoncés, leurs coordonnées et leurs horaires d'occurrence. Cache serveur 15 minutes ; au plus 300 résultats consultés, 12 événements exposés, 3 itinéraires TomTom calculés.
+
+L'application Android intègre une section **Sorties & événements**, avec : titre, lieu, distance, heure de fin annoncée, minutes avant la fin et durée routière TomTom lorsque le service répond. Un bouton de navigation ouvre le trajet externe. Les événements affichés sont des concerts, spectacles, salons/expositions ou événements sportifs, avec priorité aux fins prévues dans les 75 prochaines minutes.
+
+**Précautions** : la Ville ne publie pas de comptage de spectateurs sortants, de demande taxi ni de capacité effective. L'heure de fin publiée peut varier. Les événements récurrents sont filtrés selon leurs **occurrences** : aucune sortie n'est extrapolée à partir d'une simple date globale de fin d'exposition. Agenda non exhaustif, notamment pour certains grands événements privés et les sites hors Paris. Les résultats sont informatifs, sans autorisation de stationner hors emplacements réglementaires.
+
+**Render** : aucune nouvelle clé n'est requise. L'ancienne commande de build qui exécute `python premium/app_patch.py` installe automatiquement V1.6. Redéployer le dernier commit pour rendre `/paris-events` accessible. Le client Android a besoin du nouvel APK. Les appels TomTom réutilisent `TOMTOM_API_KEY` avec quotas du compte.
+
