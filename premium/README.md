@@ -117,3 +117,25 @@ L'application Android intègre une section **Sorties & événements**, avec : ti
 
 **Render** : aucune nouvelle clé n'est requise. L'ancienne commande de build qui exécute `python premium/app_patch.py` installe automatiquement V1.6. Redéployer le dernier commit pour rendre `/paris-events` accessible. Le client Android a besoin du nouvel APK. Les appels TomTom réutilisent `TOMTOM_API_KEY` avec quotas du compte.
 
+
+
+## V2 — Design map-first, composants Flutter réutilisables
+
+Nouvelle interface Android appliquée via `premium/design_patch.py` après tous les patches métier. Le code de présentation commun est conservé dans `premium/ui/taxi_components.dart`, copié automatiquement vers `taxispot_ai/mobile/lib/taxispot_ui/taxi_components.dart` au build. Aucun backend ni contrat API n'est modifié.
+
+### Hiérarchie de l'écran
+
+1. Carte OpenStreetMap **plein écran**, GPS et stations officielles, avec sélection d'une station sur la carte sans déclencher immédiatement la navigation. Les événements affichent leurs repères lorsque l'onglet « Événements » est sélectionné.
+2. En-tête compact « TaxiSpot AI », rafraîchissement, bascule jour/nuit et commandes de service et d'alertes avec surfaces tactiles d'au moins 48 points pour les boutons d'action.
+3. **Panneau inférieur glissant** : position initiale compacte (30 %), crans intermédiaire (60 %) et étendu (92 %), navigable par défilement. Recommandation principale, durée TomTom seulement si disponible, CA simulé explicitement, fiabilité limitée et heure de MAJ. Bouton « Naviguer » prioritaire, recherche accessible au bas de l'écran.
+4. Divulgation progressive en trois sections : **Stations** (rayon 5/10/20/30 km, autoélargissement, liste et raccourcis aéroports), **Événements** (agenda parisien, lieux de proximité), **Données** (TomTom, météo, SNCF, RER, aéroports, indice exploratoire et signalements volontaires des taxis).
+
+### Robustesse et ergonomie
+
+Les statuts `live`, `stale`, `unavailable`, `needs_configuration` sont traduits en messages courts ; aucune mesure d'affluence inventée. Deux présentations, jour et nuit, avec palette sobre turquoise/ardoise. Les destinations et la recherche restent utilisables au toucher à l'arrêt ; éviter toute manipulation prolongée en conduisant. L'état de chargement, l'absence de stations, l'absence d'agenda et les sources non configurées sont visibles.
+
+### Points à vérifier manuellement
+
+La compilation CI et l'analyse Flutter ne remplacent pas une validation visuelle sur plusieurs tailles d'appareils Samsung : tester petites hauteurs d'écran, très grandes polices, clavier de recherche, rotation, permissions GPS, fonctionnement au volant **uniquement à l'arrêt**, et contraste réel des tuiles cartographiques (OpenStreetMap reste clair même en mode nuit). Les alertes ne sont pas garanties en tâche de fond. Il n'y a pas de mode hors-ligne cartographique garanti.
+
+Les API SNCF, PRIM et Aviationstack restent dépendantes de leurs configurations. Aucun trafic ou nombre de taxis n'est inventé.

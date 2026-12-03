@@ -364,3 +364,6 @@ _runpy.run_path(str(Path(__file__).with_name('rail_patch.py')))
 
 # V1.6 Paris events from official City of Paris agenda.
 _runpy.run_path(str(Path(__file__).with_name('events_patch.py')))
+
+# V2 map-first design system and bottom panel overlay.
+_runpy.run_path(str(Path(__file__).with_name('design_patch.py')))
