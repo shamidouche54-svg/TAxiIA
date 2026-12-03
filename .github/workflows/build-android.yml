@@ -30,6 +30,8 @@ jobs:
         run: python3 premium/app_patch.py
       - name: Add market adapter tests
         run: cp premium/test_market.py taxispot_ai/backend/tests/test_market.py
+      - name: Add route integration tests
+        run: cp premium/test_routing.py taxispot_ai/backend/tests/test_routing.py
       - name: Test backend
         working-directory: taxispot_ai/backend
         run: |
