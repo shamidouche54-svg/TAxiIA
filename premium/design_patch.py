@@ -13,8 +13,7 @@ s=dart.read_text(encoding="utf-8")
 if "import 'package:flutter/material.dart';" not in s:
     raise RuntimeError("Missing Material import")
 s=s.replace("import 'package:flutter/material.dart';",
-            "import 'package:flutter/material.dart';\nimport 'taxispot_ui/taxi_components.dart' as ux;
-import 'taxispot_ui/map_pins.dart' as mp;",1)
+            "import 'package:flutter/material.dart';\nimport 'taxispot_ui/taxi_components.dart' as ux;\nimport 'taxispot_ui/map_pins.dart' as mp;",1)
 anchor=" Map<String,dynamic>? eventData;"
 if anchor not in s:
     raise RuntimeError("The events module must be applied before the design")
