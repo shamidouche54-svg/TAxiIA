@@ -139,3 +139,12 @@ Les statuts `live`, `stale`, `unavailable`, `needs_configuration` sont traduits 
 La compilation CI et l'analyse Flutter ne remplacent pas une validation visuelle sur plusieurs tailles d'appareils Samsung : tester petites hauteurs d'écran, très grandes polices, clavier de recherche, rotation, permissions GPS, fonctionnement au volant **uniquement à l'arrêt**, et contraste réel des tuiles cartographiques (OpenStreetMap reste clair même en mode nuit). Les alertes ne sont pas garanties en tâche de fond. Il n'y a pas de mode hors-ligne cartographique garanti.
 
 Les API SNCF, PRIM et Aviationstack restent dépendantes de leurs configurations. Aucun trafic ou nombre de taxis n'est inventé.
+
+
+## V2.1 — Carte type navigation lisible (inspirée de la référence, sans copie)
+
+Le fond cartographique passe à **OpenStreetMap France** (`https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png`), rendu francophone avec routes et noms de rues détaillés. Attribution obligatoire : `© OpenStreetMap contributors` et `Fond © OpenStreetMap France` visibles sur la carte. La carte ne montre **pas** de trafic routier fictif ni de présence de taxis non mesurée.
+
+Les icônes TaxiSpot sont originales et distinctes : station officielle turquoise, station sélectionnée vert menthe, événement publié terracotta, POI issu d'OpenStreetMap ardoise et position GPS bleue. Au maximum 65 marqueurs de stations sont affichés pour limiter l'encombrement visuel ; la liste complète reste dans le panneau. Les événements et POI apparaissent dans le contexte « Événements ». Deux boutons de zoom et une petite légende sont superposés à la carte, le panneau rétractable et la recherche restent inchangés.
+
+Les nouveaux composants sont générés depuis `premium/ui/map_pins.dart` vers `taxispot_ai/mobile/lib/taxispot_ui/map_pins.dart`. Aucun token de cartographie n'est requis pour ce rendu. En cas de production à trafic élevé, prévoir un fournisseur de tuiles avec contrat/quotas adaptés au lieu de s'appuyer indéfiniment sur une infrastructure communautaire. CARTO Voyager demande désormais une clé dédiée ; il n'est pas activé silencieusement. La carte de jour reste claire, y compris si l'interface est en mode nuit ; une carte de nuit native requiert un fournisseur/style distinct.
