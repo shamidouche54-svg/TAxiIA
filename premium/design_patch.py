@@ -6,13 +6,15 @@ root = Path(__file__).resolve().parents[1]/"taxispot_ai/mobile/lib"
 dest=root/"taxispot_ui"
 dest.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(Path(__file__).parent/"ui/taxi_components.dart",dest/"taxi_components.dart")
+shutil.copyfile(Path(__file__).parent/"ui/map_pins.dart",dest/"map_pins.dart")
 
 dart=root/"main.dart"
 s=dart.read_text(encoding="utf-8")
 if "import 'package:flutter/material.dart';" not in s:
     raise RuntimeError("Missing Material import")
 s=s.replace("import 'package:flutter/material.dart';",
-            "import 'package:flutter/material.dart';\nimport 'taxispot_ui/taxi_components.dart' as ux;",1)
+            "import 'package:flutter/material.dart';\nimport 'taxispot_ui/taxi_components.dart' as ux;
+import 'taxispot_ui/map_pins.dart' as mp;",1)
 anchor=" Map<String,dynamic>? eventData;"
 if anchor not in s:
     raise RuntimeError("The events module must be applied before the design")
@@ -179,55 +181,102 @@ s=s[:start]+r'''
      body:Stack(children:[
        Positioned.fill(child:FlutterMap(
          mapController:map,
-         options:MapOptions(initialCenter:center,initialZoom:12),
+         options:MapOptions(initialCenter:center,initialZoom:13),
          children:[
-           TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-             userAgentPackageName:'fr.taxispot.taxispot_ai'),
+           TileLayer(
+             urlTemplate:'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+             userAgentPackageName:'fr.taxispot.taxispot_ai',
+             maxNativeZoom:20),
            if(pos!=null)CircleLayer(circles:[
              CircleMarker(point:center,radius:actualRadius*1000,
                useRadiusInMeter:true,color:accent.withValues(alpha:.04),
                borderColor:accent.withValues(alpha:.55),borderStrokeWidth:1),
            ]),
+
            MarkerLayer(markers:[
-             if(pos!=null)Marker(point:center,width:44,height:44,
-               child:Container(
+             if(pos!=null)Marker(
+               point:center,width:52,height:52,
+               child:Semantics(label:'Ma position GPS',child:Container(
                  decoration:BoxDecoration(
                    color:Colors.white,shape:BoxShape.circle,
-                   boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.22),
-                     blurRadius:9)]),
-                 child:const Icon(Icons.navigation_rounded,color:Color(0xFF176DE8)))),
-             for(final item in rows)Marker(
-               point:LatLng((item['lat'] as num).toDouble(),
-                 (item['lon'] as num).toDouble()),width:48,height:48,
-               child:Semantics(button:true,label:'Station ${item['name']}',
-                 child:GestureDetector(onTap:(){
-                   setState(()=>focusedStation=item);
-                   expandDashboard();
-                 },child:Container(
-                   decoration:BoxDecoration(
-                     color:item['id']==selection?accent:const Color(0xFF16313A),
-                     shape:BoxShape.circle,
-                     border:Border.all(color:Colors.white,width:2),
-                     boxShadow:[BoxShadow(
-                       color:Colors.black.withValues(alpha:.22),blurRadius:6)]),
-                   child:Icon(Icons.local_taxi_rounded,
-                     color:item['id']==selection?Colors.black:Colors.white,size:22))))),
+                   border:Border.all(color:const Color(0xFF2F8DF5),width:3),
+                   boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.21),
+                     blurRadius:9,offset:const Offset(0,2))]),
+                 child:const Icon(Icons.navigation_rounded,
+                   size:26,color:Color(0xFF2073D7))))),
+             // Do not overwhelm the map with markers. Full list is retained.
+             for(final item in rows.take(65))
+               if(item['lat'] is num && item['lon'] is num)
+                 Marker(
+                   point:LatLng(
+                     (item['lat'] as num).toDouble(),
+                     (item['lon'] as num).toDouble()),
+                   width:54,height:58,
+                   child:mp.TaxiMapPin(
+                     highlighted:item['id']==selection['id'],
+                     icon:Icons.local_taxi_rounded,
+                     background:item['id']==selection['id']
+                       ?const Color(0xFF43D6B0):const Color(0xFF16877A),
+                     semanticsLabel:'Station de taxi : ${item['name']}',
+                     onTap:(){
+                       setState(()=>focusedStation=item);
+                       expandDashboard();
+                     })),
              if(dashboardPage==1)
-               for(final ev in events.take(10))
+               for(final ev in events.take(12))
                  if(ev['lat'] is num && ev['lon'] is num)
-                   Marker(point:LatLng((ev['lat'] as num).toDouble(),
-                     (ev['lon'] as num).toDouble()),width:40,height:40,
-                     child:GestureDetector(onTap:()=>navigate(ev),
-                       child:CircleAvatar(backgroundColor:ux.TaxiColors.amber,
-                         child:const Icon(Icons.event,size:19,color:Colors.black)))),
+                   Marker(point:LatLng(
+                     (ev['lat'] as num).toDouble(),
+                     (ev['lon'] as num).toDouble()),
+                     width:50,height:56,
+                     child:mp.TaxiMapPin(
+                       icon:Icons.music_note_rounded,
+                       background:const Color(0xFFBC7950),
+                       semanticsLabel:'Événement : ${ev['title']}',
+                       onTap:(){
+                         setState(()=>dashboardPage=1);
+                         expandDashboard();
+                       })),
+             if(dashboardPage==1)
+               for(final place in hotspots.take(7))
+                 if(place['lat'] is num && place['lon'] is num)
+                   Marker(point:LatLng(
+                     (place['lat'] as num).toDouble(),
+                     (place['lon'] as num).toDouble()),
+                     width:45,height:49,
+                     child:mp.TaxiMapPin(
+                       icon:place['category']=='gare'?Icons.train_rounded:
+                         place['category']=='hotel'?Icons.hotel_rounded:
+                         Icons.theater_comedy_rounded,
+                       background:const Color(0xFF526C86),
+                       semanticsLabel:'Point d’intérêt : ${place['name']}',
+                       onTap:(){
+                         setState(()=>dashboardPage=1);
+                         expandDashboard();
+                       })),
            ]),
            RichAttributionWidget(attributions:[
              TextSourceAttribution('© OpenStreetMap contributors',
                onTap:()=>launchUrl(Uri.parse(
                  'https://www.openstreetmap.org/copyright'))),
+             TextSourceAttribution('Fond © OpenStreetMap France',
+               onTap:()=>launchUrl(Uri.parse('https://www.openstreetmap.fr/'))),
            ]),
          ],
        )),
+
+       Positioned(
+         left:14,bottom:MediaQuery.sizeOf(context).height*.315,
+         child:mp.TaxiMapLegend(light:lightUi)),
+       Positioned(
+         right:14,bottom:MediaQuery.sizeOf(context).height*.325,
+         child:Column(children:[
+           smallAction(Icons.add_rounded,'Zoom avant',
+             ()=>map.move(map.camera.center,map.camera.zoom+1)),
+           const SizedBox(height:8),
+           smallAction(Icons.remove_rounded,'Zoom arrière',
+             ()=>map.move(map.camera.center,map.camera.zoom-1)),
+         ])),
        SafeArea(child:Padding(
          padding:const EdgeInsets.fromLTRB(14,8,14,0),
          child:Column(mainAxisSize:MainAxisSize.min,children:[
