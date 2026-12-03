@@ -36,6 +36,8 @@ jobs:
         run: cp premium/test_rail.py taxispot_ai/backend/tests/test_rail.py
       - name: Add SNCF authentication regression tests
         run: cp premium/test_rail_auth.py taxispot_ai/backend/tests/test_rail_auth.py
+      - name: Add Paris event timing and availability tests
+        run: cp premium/test_events.py taxispot_ai/backend/tests/test_events.py
       - name: Test backend
         working-directory: taxispot_ai/backend
         run: |

@@ -361,3 +361,6 @@ _runpy.run_path(str(Path(__file__).with_name('routing_patch.py')))
 
 # V1.5 SNCF/RER rail pulse.
 _runpy.run_path(str(Path(__file__).with_name('rail_patch.py')))
+
+# V1.6 Paris events from official City of Paris agenda.
+_runpy.run_path(str(Path(__file__).with_name('events_patch.py')))
