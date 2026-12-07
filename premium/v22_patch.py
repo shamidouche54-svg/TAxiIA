@@ -99,6 +99,7 @@ replace(" Future<void> loadMarket(Position p) async {",'''
      trafficTileBusy=false;
    }
  }
+ Future<void> loadMarket(Position p) async {
 ''')
 
 replace("   if(marketBusy||!active)return;",
