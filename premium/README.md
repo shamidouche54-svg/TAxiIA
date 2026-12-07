@@ -148,3 +148,33 @@ Le fond cartographique passe à **OpenStreetMap France** (`https://a.tile.openst
 Les icônes TaxiSpot sont originales et distinctes : station officielle turquoise, station sélectionnée vert menthe, événement publié terracotta, POI issu d'OpenStreetMap ardoise et position GPS bleue. Au maximum 65 marqueurs de stations sont affichés pour limiter l'encombrement visuel ; la liste complète reste dans le panneau. Les événements et POI apparaissent dans le contexte « Événements ». Deux boutons de zoom et une petite légende sont superposés à la carte, le panneau rétractable et la recherche restent inchangés.
 
 Les nouveaux composants sont générés depuis `premium/ui/map_pins.dart` vers `taxispot_ai/mobile/lib/taxispot_ui/map_pins.dart`. Aucun token de cartographie n'est requis pour ce rendu. En cas de production à trafic élevé, prévoir un fournisseur de tuiles avec contrat/quotas adaptés au lieu de s'appuyer indéfiniment sur une infrastructure communautaire. CARTO Voyager demande désormais une clé dédiée ; il n'est pas activé silencieusement. La carte de jour reste claire, y compris si l'interface est en mode nuit ; une carte de nuit native requiert un fournisseur/style distinct.
+
+
+## V2.2 — Trafic TomTom réel sur la carte + pistes estimées
+
+Cette version conserve les services V1.1–V2.1 et ajoute une couche de trafic TomTom **uniquement lorsque la source répond**. L'API TomTom Raster Traffic Flow (style \`relative0\`) fournit des PNG transparents pour les ralentissements et les fermetures, appliqués sur OpenStreetMap France sans modifier les couleurs de fond, ni inventer du trafic.
+
+### Routes ajoutées sur Render
+
+- \`GET /traffic/status?lat=48.8566&lon=2.3522\` : vérifie réellement qu'une tuile TomTom est accessible depuis le serveur et retourne \`live\`, \`needs_configuration\`, \`auth_error\`, \`rate_limited\` ou \`unavailable\`. **Le statut live confirme l'accessibilité de la tuile testée, pas la vérification exhaustive de toutes les rues.**
+- \`GET /traffic/tiles/{z}/{x}/{y}.png\` : proxy serveur sécurisé du service TomTom \`/traffic/map/4/tile/flow/relative0\` (zoom 10 à 18, zone Paris/Île-de-France). Le secret \`TOMTOM_API_KEY\` est conservé dans Render. Une réponse indisponible renvoie un statut HTTP d'erreur, jamais une image simulée.
+
+Le proxy ne propose pas de destination TomTom arbitraire, vérifie les limites géographiques, limite le cache à 90 secondes et borne le nombre d'appels. Une limite indicative est définie par \`TAXISPOT_TRAFFIC_TILE_DAILY_LIMIT\` (par défaut **1 800** appels TomTom par jour et par instance ; modifiable), plus un plafond de 90 requêtes amont par minute et par instance. Ces limites applicatives en mémoire ne remplacent pas des quotas fournisseur ou un contrôleur de trafic de production ; chaque ouverture de carte peut consommer plusieurs tuiles. Il faut vérifier que le produit **TomTom Traffic Tiles** est activé pour la clé existante ; **TomTom Traffic Flow Segment et Routing n'impliquent pas nécessairement l'accès aux tuiles raster**.
+
+Sources : [Documentation officielle Traffic Raster Flow Tiles](https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-flow/raster-flow-tiles). Les crédits TomTom et OpenStreetMap restent visibles.
+
+### Dans Android
+
+- Le bouton « Trafic TomTom » permet d'afficher/masquer la surcouche ; elle ne s'affiche qu'après une **vérification réelle positive**. Si la clé, la connexion ou le quota fait défaut, l'interface indique clairement le problème.
+- Les trois premières **stations recommandées par la logique existante** sont affichées comme « 1 / 2 / 3 EST. » avec leur **score heuristique**, et non comme demande ou clients mesurés. Une option les masque et restaure les marqueurs classiques. Les autres stations, GPS, événements, POI, recherche, panneau, mode jour/nuit et navigation sont conservés.
+- L'heure de vérification des tuiles et le statut fournisseur apparaissent près de la carte. La fiabilité de la demande reste **faible** sans courses historiques et la recette horaire demeure simulée ; les vrais temps de route ne rendent pas les prévisions de clients réelles.
+- La couche trafic peut se rafraîchir lors des mises à jour du service et de l'action manuelle « Actualiser », mais n'est pas une carte de circulation garantie hors ligne.
+
+### Fichiers V2.2
+- \`premium/traffic_tiles.py\` : proxy TomTom, statut, protection de clé et quota local.
+- \`premium/ui/traffic_widgets.dart\` : badges d'opportunité « EST. » et états du trafic.
+- \`premium/v22_patch.py\` : intégration FastAPI + Flutter après les patches existants.
+- \`premium/app_patch.py\` : chaîne de build V2.2.
+- \`premium/test_traffic_tiles.py\` et workflow GitHub Actions : tests d'erreurs, clé absente, contrôle PNG, quota de base.
+
+**Déploiement :** garder la commande de build Render existante (qui exécute \`premium/app_patch.py\`), puis redéployer le commit \`main\`. Installer le nouvel APK Android depuis les artifacts GitHub Actions après un build réussi. Tester \`/traffic/status\` ; ne pas supposer que le rendu est actif tant que le serveur Render n'a pas été mis à jour et que \`live\` n'est pas confirmé.

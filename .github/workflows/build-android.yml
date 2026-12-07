@@ -38,6 +38,8 @@ jobs:
         run: cp premium/test_rail_auth.py taxispot_ai/backend/tests/test_rail_auth.py
       - name: Add Paris event timing and availability tests
         run: cp premium/test_events.py taxispot_ai/backend/tests/test_events.py
+      - name: Add TomTom traffic tile proxy tests
+        run: cp premium/test_traffic_tiles.py taxispot_ai/backend/tests/test_traffic_tiles.py
       - name: Test backend
         working-directory: taxispot_ai/backend
         run: |
