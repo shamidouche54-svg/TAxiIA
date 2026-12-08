@@ -178,3 +178,14 @@ Sources : [Documentation officielle Traffic Raster Flow Tiles](https://docs.tomt
 - \`premium/test_traffic_tiles.py\` et workflow GitHub Actions : tests d'erreurs, clé absente, contrôle PNG, quota de base.
 
 **Déploiement :** garder la commande de build Render existante (qui exécute \`premium/app_patch.py\`), puis redéployer le commit \`main\`. Installer le nouvel APK Android depuis les artifacts GitHub Actions après un build réussi. Tester \`/traffic/status\` ; ne pas supposer que le rendu est actif tant que le serveur Render n'a pas été mis à jour et que \`live\` n'est pas confirmé.
+
+
+## V2.3 — Correction du chargement cartographique
+
+- Fond OpenStreetMap standard prioritaire, repli sur le serveur OSM France en cas d'erreur HTTP (un ralentissement sans erreur ne déclenche pas automatiquement le repli).
+- \`panBuffer: 0\` sur le fond et le trafic : charge uniquement les tuiles dans l'écran, sans précalcul inutile hors écran.
+- Les tuiles TomTom sont plafonnées à une résolution Z15 (agrandies au-delà) pour réduire les appels au proxy Render, avec un cache serveur/navigateur cohérent de 90 secondes.
+- Suppression du paramètre \`?v=...\` dans les URLs TomTom pour permettre une meilleure réutilisation des tuiles.
+- Aucune estimation de trafic n'est ajoutée à la place du fournisseur ; si TomTom est indisponible, seul le fond OSM apparaît.
+
+Ce correctif diminue les requêtes et rend le fond prioritaire, sans garantie de temps de chargement sur une connexion réseau très lente. Le serveur OSM public doit être utilisé conformément à sa politique de cache/usage ; une offre cartographique dédiée sera préférable en cas de déploiement commercial ou de forte fréquentation.

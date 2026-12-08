@@ -370,3 +370,6 @@ _runpy.run_path(str(Path(__file__).with_name('design_patch.py')))
 
 # V2.2 TomTom traffic tiles and estimated opportunities after the map-first UI.
 _runpy.run_path(str(Path(__file__).with_name('v22_patch.py')))
+
+# V2.3: faster foreground OSM base tiles and bounded TomTom overlay.
+_runpy.run_path(str(Path(__file__).with_name('map_fast_patch.py')))
